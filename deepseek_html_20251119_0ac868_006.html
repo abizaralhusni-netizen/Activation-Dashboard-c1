@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activation Dashboard System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 30px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-custom {
+            background-color: var(--primary-color);
+        }
+        
+        .sidebar {
+            background-color: var(--dark-color);
+            color: white;
+            min-height: calc(100vh - 56px);
+            padding-top: 20px;
+        }
+        
+        .sidebar a {
+            color: white;
+            text-decoration: none;
+            display: block;
+            padding: 10px 20px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar a:hover, .sidebar a.active {
+            background-color: var(--secondary-color);
+        }
+        
+        .main-content {
+            padding: 20px;
+        }
+        
+        .card-custom {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            border: none;
+        }
+        
+        .card-header-custom {
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+        }
+        
+        .table-custom th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            background-color: #f8f9fa;
+            transition: all 0.3s;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--secondary-color);
+            background-color: #e9f7fe;
+        }
+        
+        .file-list {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        
+        .file-list li {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .file-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .btn-primary-custom {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .btn-primary-custom:hover {
+            background-color: #2980b9;
+            border-color: #2980b9;
+        }
+        
+        .dashboard-title {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, var(--secondary-color), #1a5276);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .progress-custom {
+            height: 10px;
+            margin-top: 10px;
+        }
+        
+        .note-box {
+            background-color: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        
+        .filter-section {
+            background-color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .page-section {
+            display: none;
+        }
+        
+        .page-section.active {
+            display: block;
+        }
+        
+        .sub-cluster-filter {
+            margin-bottom: 15px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1050;
+            max-width: 350px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+            overflow: hidden;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .notification-success {
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+        
+        .notification-error {
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .file-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .table-detail th {
+            text-align: center;
+            vertical-align: middle;
+        }
+        
+        .table-detail td {
+            vertical-align: middle;
+        }
+        
+        /* New styles for improved Activation Detail */
+        .summary-cards {
+            margin-bottom: 20px;
+        }
+        
+        .summary-card {
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .summary-card.sgs {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        
+        .summary-card.sds {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .summary-card.retail {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+        
+        .summary-card.total {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+        }
+        
+        .summary-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .summary-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .detail-section {
+            margin-bottom: 25px;
+        }
+        
+        .detail-section h5 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .customer-mdn {
+            font-family: monospace;
+            background-color: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .table-responsive {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .table-detail thead th {
+            font-weight: 600;
+        }
+        
+        .table-detail tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.03);
+        }
+        
+        .badge-count {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .export-btn {
+            margin-left: 10px;
+        }
+        
+        /* New styles for parallel layout */
+        .parallel-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .parallel-section {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        
+        .parallel-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .parallel-body {
+            padding: 15px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .parallel-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .parallel-table th {
+            background-color: #f8f9fa;
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+        }
+        
+        .parallel-table td {
+            padding: 10px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .parallel-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .parallel-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .sgs-header {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        
+        .sds-header {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .retail-header {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+        
+        /* Styles for popup modal */
+        .total-link {
+            cursor: pointer;
+            color: #007bff;
+            text-decoration: underline;
+            font-weight: bold;
+        }
+        
+        .total-link:hover {
+            color: #0056b3;
+        }
+        
+        .mdn-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        
+        .mdn-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-family: monospace;
+        }
+        
+        .mdn-item:last-child {
+            border-bottom: none;
+        }
+        
+        .user-detail {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        .user-detail strong {
+            display: inline-block;
+            width: 180px;
+        }
+
+        /* Styles for change password page */
+        .password-form-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .password-strength {
+            height: 5px;
+            margin-top: 5px;
+            border-radius: 2px;
+        }
+
+        .password-weak {
+            background-color: #dc3545;
+            width: 33%;
+        }
+
+        .password-medium {
+            background-color: #ffc107;
+            width: 66%;
+        }
+
+        .password-strong {
+            background-color: #28a745;
+            width: 100%;
+        }
+
+        .password-requirements {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-top: 10px;
+        }
+        
+        /* Loading spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* File item styles */
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s;
+        }
+        
+        .file-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        
+        .file-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .file-name {
+            margin-left: 10px;
+            font-weight: 500;
+        }
+        
+        .file-size {
+            color: #6c757d;
+            font-size: 0.85rem;
+            margin-left: 10px;
+        }
+        
+        .file-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .file-date {
+            color: #6c757d;
+            font-size: 0.85rem;
+            margin-right: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="login-page" class="container-fluid">
+        <div class="login-container">
+            <h2 class="text-center mb-4">Admin Login</h2>
+            <form id="login-form">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 btn-primary-custom">
+                    <span id="login-text">Login</span>
+                    <span id="login-spinner" class="loading-spinner d-none"></span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application (Hidden Initially) -->
+    <div id="app" class="d-none">
+        <!-- Navigation Bar -->
+        <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Activation Dashboard System
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user me-1"></i> <span id="user-name">Admin</span>
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" data-page="change-password"><i class="fas fa-key me-2"></i>Ubah Password</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" id="logout-btn"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <div class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                    <div class="position-sticky pt-3">
+                        <ul class="nav flex-column">
+                            <li>
+                                <a href="#" class="nav-link active" data-page="dashboard">
+                                    <i class="fas fa-tachometer-alt me-2"></i> Dashboard
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="nav-link" data-page="activation-detail">
+                                    <i class="fas fa-list me-2"></i> Activation Detail
+                                </a>
+                            </li>
+                            <li id="admin-upload-link" class="d-none">
+                                <a href="#" class="nav-link" data-page="upload">
+                                    <i class="fas fa-upload me-2"></i> Upload Data
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="nav-link" data-page="change-password">
+                                    <i class="fas fa-key me-2"></i> Ubah Password
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="nav-link" id="logout-sidebar-btn">
+                                    <i class="fas fa-sign-out-alt me-2"></i> Logout
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-md-9 col-lg-10 ms-sm-auto px-md-4 main-content">
+                    <!-- Dashboard Section -->
+                    <div id="dashboard" class="page-section active">
+                        <h1 class="dashboard-title">Activation Real Time VIVA CLUSTER 1 - WEST JAVA</h1>
+                        
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <div class="stat-label">TOTAL TARGET</div>
+                                    <div class="stat-value" id="total-target">0</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <div class="stat-label">TOTAL ACTIVATION</div>
+                                    <div class="stat-value" id="total-activation">0</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <div class="stat-label">ACHIEVEMENT</div>
+                                    <div class="stat-value" id="achievement">0%</div>
+                                    <div class="progress progress-custom">
+                                        <div class="progress-bar" role="progressbar" id="achievement-bar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <div class="stat-label">SGS ACTIVATION</div>
+                                    <div class="stat-value" id="sgs-activation">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card card-custom">
+                            <div class="card-header card-header-custom">
+                                <h5 class="mb-0">Dashboard ASC</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover table-custom" id="asc-table">
+                                        <thead>
+                                            <tr>
+                                                <th>CLUSTER</th>
+                                                <th>ASC</th>
+                                                <th>TARGET</th>
+                                                <th>SGS</th>
+                                                <th>SDS</th>
+                                                <th>RETAIL</th>
+                                                <th>TOTAL</th>
+                                                <th>AGH%</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="asc-table-body">
+                                            <!-- Data akan diisi oleh JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <div class="note-box">
+                                    <i class="fas fa-exclamation-circle me-2"></i>
+                                    <strong>Note:</strong> Segera follow-up Team (SGS/SDS/Retail dengan nilai 0).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Activation Detail Section -->
+                    <div id="activation-detail" class="page-section">
+                        <h1 class="dashboard-title">Activation Detail</h1>
+                        
+                        <!-- Summary Cards -->
+                        <div class="row summary-cards">
+                            <div class="col-md-3">
+                                <div class="summary-card sgs">
+                                    <div class="summary-label">TOTAL SGS</div>
+                                    <div class="summary-value" id="summary-sgs">0</div>
+                                    <div class="summary-label">Customer MDN</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="summary-card sds">
+                                    <div class="summary-label">TOTAL SDS</div>
+                                    <div class="summary-value" id="summary-sds">0</div>
+                                    <div class="summary-label">Customer MDN</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="summary-card retail">
+                                    <div class="summary-label">TOTAL RETAIL</div>
+                                    <div class="summary-value" id="summary-retail">0</div>
+                                    <div class="summary-label">Customer MDN</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="summary-card total">
+                                    <div class="summary-label">TOTAL ALL</div>
+                                    <div class="summary-value" id="summary-total">0</div>
+                                    <div class="summary-label">Customer MDN</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card card-custom">
+                            <div class="card-header card-header-custom d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">Activation Detail</h5>
+                                <button class="btn btn-sm btn-light export-btn" id="export-detail-btn">
+                                    <i class="fas fa-download me-1"></i> Export
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="filter-section">
+                                    <h6>Filter:</h6>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <label for="sub-cluster-filter" class="form-label">AI SUB CLUSTER</label>
+                                            <select class="form-select" id="sub-cluster-filter">
+                                                <option value="all" selected>Semua Sub Cluster</option>
+                                                <!-- Options akan diisi oleh JavaScript -->
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="category-filter" class="form-label">Kategori</label>
+                                            <select class="form-select" id="category-filter">
+                                                <option value="all" selected>Semua Kategori</option>
+                                                <option value="sgs">SGS</option>
+                                                <option value="sds">SDS</option>
+                                                <option value="retail">Retail</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="search-filter" class="form-label">Cari (Nama/NIK)</label>
+                                            <input type="text" class="form-control" id="search-filter" placeholder="Masukkan nama atau NIK...">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Parallel Layout for SGS, SDS, and Retail -->
+                                <div class="parallel-layout">
+                                    <!-- SGS Section -->
+                                    <div class="parallel-section">
+                                        <div class="parallel-header sgs-header">
+                                            <i class="fas fa-user-tie me-2"></i> SGS Activation
+                                        </div>
+                                        <div class="parallel-body">
+                                            <table class="parallel-table" id="sgs-detail-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>SUB CLUSTER</th>
+                                                        <th>NIK</th>
+                                                        <th>NAMA</th>
+                                                        <th>TOTAL</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="sgs-detail-body">
+                                                    <!-- Data akan diisi oleh JavaScript -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- SDS Section -->
+                                    <div class="parallel-section">
+                                        <div class="parallel-header sds-header">
+                                            <i class="fas fa-user-friends me-2"></i> SDS Activation
+                                        </div>
+                                        <div class="parallel-body">
+                                            <table class="parallel-table" id="sds-detail-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>SUB CLUSTER</th>
+                                                        <th>NIK</th>
+                                                        <th>NAMA</th>
+                                                        <th>TOTAL</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="sds-detail-body">
+                                                    <!-- Data akan diisi oleh JavaScript -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Retail Section -->
+                                    <div class="parallel-section">
+                                        <div class="parallel-header retail-header">
+                                            <i class="fas fa-store me-2"></i> Retail Activation
+                                        </div>
+                                        <div class="parallel-body">
+                                            <table class="parallel-table" id="retail-detail-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>SUB CLUSTER</th>
+                                                        <th>NIK</th>
+                                                        <th>NAMA</th>
+                                                        <th>TOTAL</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="retail-detail-body">
+                                                    <!-- Data akan diisi oleh JavaScript -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Upload Section (Only for Admin) -->
+                    <div id="upload" class="page-section">
+                        <h1 class="dashboard-title">Upload Excel Data</h1>
+                        
+                        <div class="card card-custom">
+                            <div class="card-header card-header-custom">
+                                <h5 class="mb-0">Upload File</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="upload-area">
+                                    <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-muted"></i>
+                                    <h5>Seret file Excel ke sini atau klik untuk mengunggah</h5>
+                                    <p class="text-muted">Format yang didukung: .xlsx, .xls</p>
+                                    <input type="file" id="file-upload" class="d-none" accept=".xlsx,.xls">
+                                    <button class="btn btn-primary btn-primary-custom mt-3" id="upload-trigger">
+                                        <i class="fas fa-upload me-2"></i> Upload Excel Raw ACT
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <h5>File Tersimpan</h5>
+                                    <div id="file-list-container">
+                                        <div class="file-list" id="file-list">
+                                            <!-- File list akan diisi oleh JavaScript -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Change Password Section -->
+                    <div id="change-password" class="page-section">
+                        <h1 class="dashboard-title">Ubah Password</h1>
+                        
+                        <div class="card card-custom">
+                            <div class="card-header card-header-custom">
+                                <h5 class="mb-0">Form Ubah Password</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="password-form-container">
+                                    <form id="change-password-form">
+                                        <div class="mb-3">
+                                            <label for="current-password" class="form-label">Password Saat Ini</label>
+                                            <input type="password" class="form-control" id="current-password" required>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="new-password" class="form-label">Password Baru</label>
+                                            <input type="password" class="form-control" id="new-password" required>
+                                            <div class="password-strength" id="password-strength"></div>
+                                            <div class="password-requirements">
+                                                <small>Password harus mengandung minimal 8 karakter, termasuk huruf besar, huruf kecil, angka, dan simbol.</small>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="confirm-password" class="form-label">Konfirmasi Password Baru</label>
+                                            <input type="password" class="form-control" id="confirm-password" required>
+                                            <div class="invalid-feedback" id="confirm-password-feedback">
+                                                Konfirmasi password tidak sesuai.
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="d-grid gap-2">
+                                            <button type="submit" class="btn btn-primary btn-primary-custom">
+                                                <i class="fas fa-save me-2"></i> Simpan Password Baru
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for SGS/SDS Customer MDN -->
+    <div class="modal fade" id="mdnModal" tabindex="-1" aria-labelledby="mdnModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="mdnModalLabel">Detail Customer MDN</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="user-info mb-3">
+                        <h6>Informasi User</h6>
+                        <div><strong>Sub Cluster:</strong> <span id="modal-sub-cluster"></span></div>
+                        <div><strong>NIK:</strong> <span id="modal-nik"></span></div>
+                        <div><strong>Nama:</strong> <span id="modal-nama"></span></div>
+                        <div><strong>Total Aktivasi:</strong> <span id="modal-total"></span></div>
+                    </div>
+                    <h6>Daftar Customer MDN</h6>
+                    <div class="mdn-list" id="mdn-list">
+                        <!-- MDN list will be populated by JavaScript -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Retail Details -->
+    <div class="modal fade" id="retailModal" tabindex="-1" aria-labelledby="retailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="retailModalLabel">Detail Retail Activation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="user-info mb-3">
+                        <h6>Informasi User</h6>
+                        <div><strong>Sub Cluster:</strong> <span id="retail-modal-sub-cluster"></span></div>
+                        <div><strong>NIK:</strong> <span id="retail-modal-nik"></span></div>
+                        <div><strong>Nama:</strong> <span id="retail-modal-nama"></span></div>
+                        <div><strong>Total Aktivasi:</strong> <span id="retail-modal-total"></span></div>
+                    </div>
+                    <div class="user-detail">
+                        <div><strong>PERFORMED USER LOGIN ID:</strong> <span id="retail-performed-login-id"></span></div>
+                        <div><strong>PERFORMED USER NAME:</strong> <span id="retail-performed-user-name"></span></div>
+                    </div>
+                    <h6>Daftar Customer MDN</h6>
+                    <div class="mdn-list" id="retail-mdn-list">
+                        <!-- MDN list will be populated by JavaScript -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Supabase Configuration
+            const supabaseUrl = 'https://hefwrkcjntblrfidwpqc.supabase.co';
+            const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhlZndya2NqbnRibHJmaWR3cHFjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM0ODE3ODAsImV4cCI6MjA3OTA1Nzc4MH0.ue-9QEBK9H0uhYBcpMsHPMOXHTXE_hlu6CAdl1l-gnA';
+            
+            // Initialize Supabase client
+            const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+            
+            // Elements
+            const loginPage = document.getElementById('login-page');
+            const app = document.getElementById('app');
+            const loginForm = document.getElementById('login-form');
+            const pageSections = document.querySelectorAll('.page-section');
+            const sidebarLinks = document.querySelectorAll('.sidebar a[data-page]');
+            const adminUploadLink = document.getElementById('admin-upload-link');
+            const logoutBtn = document.getElementById('logout-btn');
+            const logoutSidebarBtn = document.getElementById('logout-sidebar-btn');
+            const uploadTrigger = document.getElementById('upload-trigger');
+            const fileUpload = document.getElementById('file-upload');
+            const userName = document.getElementById('user-name');
+            const subClusterFilter = document.getElementById('sub-cluster-filter');
+            const categoryFilter = document.getElementById('category-filter');
+            const searchFilter = document.getElementById('search-filter');
+            const exportDetailBtn = document.getElementById('export-detail-btn');
+            const changePasswordForm = document.getElementById('change-password-form');
+            const newPasswordInput = document.getElementById('new-password');
+            const confirmPasswordInput = document.getElementById('confirm-password');
+            const passwordStrength = document.getElementById('password-strength');
+            
+            // Modal elements
+            const mdnModal = new bootstrap.Modal(document.getElementById('mdnModal'));
+            const retailModal = new bootstrap.Modal(document.getElementById('retailModal'));
+            
+            // Data storage
+            let dashboardData = [];
+            let activationDetailData = {
+                sgs: [],
+                sds: [],
+                retail: []
+            };
+            let uploadedFiles = [];
+            let allSubClusters = [];
+            
+            // User data storage (in a real app, this would be on the server)
+            let userAccounts = {
+                'admin': { password: '1234', role: 'admin' },
+                'user': { password: 'view', role: 'user' }
+            };
+            
+            let currentUser = null;
+            
+            // Initialize application
+            initializeApp();
+            
+            // Initialize application
+            async function initializeApp() {
+                // Load data from Supabase
+                await loadDashboardData();
+                await loadActivationDetailData();
+                await loadFileList();
+                
+                // Update UI
+                updateDashboardTotals();
+                renderDashboardTable();
+                renderActivationDetailTable();
+                populateSubClusterFilter();
+                updateSummaryCards();
+            }
+            
+            // Login functionality
+            loginForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                // Show loading state
+                document.getElementById('login-text').classList.add('d-none');
+                document.getElementById('login-spinner').classList.remove('d-none');
+                
+                // Authentication
+                if (userAccounts[username] && userAccounts[username].password === password) {
+                    currentUser = username;
+                    
+                    // Load data from Supabase
+                    await loadDashboardData();
+                    await loadActivationDetailData();
+                    await loadFileList();
+                    
+                    loginPage.classList.add('d-none');
+                    app.classList.remove('d-none');
+                    
+                    if (userAccounts[username].role === 'admin') {
+                        adminUploadLink.classList.remove('d-none');
+                        userName.textContent = 'Admin';
+                    } else {
+                        adminUploadLink.classList.add('d-none');
+                        userName.textContent = 'User View Only';
+                    }
+                    
+                    // Update UI
+                    updateDashboardTotals();
+                    renderDashboardTable();
+                    renderActivationDetailTable();
+                    populateSubClusterFilter();
+                    updateSummaryCards();
+                } else {
+                    alert('Username atau password salah.');
+                }
+                
+                // Hide loading state
+                document.getElementById('login-text').classList.remove('d-none');
+                document.getElementById('login-spinner').classList.add('d-none');
+            });
+            
+            // Navigation
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Update active state
+                    sidebarLinks.forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show selected page
+                    const pageId = this.getAttribute('data-page');
+                    pageSections.forEach(section => {
+                        section.classList.remove('active');
+                    });
+                    document.getElementById(pageId).classList.add('active');
+                });
+            });
+            
+            // File upload
+            uploadTrigger.addEventListener('click', function() {
+                fileUpload.click();
+            });
+            
+            fileUpload.addEventListener('change', async function() {
+                if (this.files.length > 0) {
+                    const file = this.files[0];
+                    await processExcelFile(file);
+                }
+            });
+            
+            // Filter functionality
+            subClusterFilter.addEventListener('change', function() {
+                filterActivationDetail();
+            });
+            
+            categoryFilter.addEventListener('change', function() {
+                filterActivationDetail();
+            });
+            
+            searchFilter.addEventListener('input', function() {
+                filterActivationDetail();
+            });
+            
+            // Export functionality
+            exportDetailBtn.addEventListener('click', function() {
+                exportActivationDetail();
+            });
+            
+            // Password strength indicator
+            newPasswordInput.addEventListener('input', function() {
+                checkPasswordStrength(this.value);
+            });
+            
+            // Confirm password validation
+            confirmPasswordInput.addEventListener('input', function() {
+                validatePasswordConfirmation();
+            });
+            
+            // Change password form submission
+            changePasswordForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const currentPassword = document.getElementById('current-password').value;
+                const newPassword = document.getElementById('new-password').value;
+                const confirmPassword = document.getElementById('confirm-password').value;
+                
+                if (!validatePasswordChange(currentPassword, newPassword, confirmPassword)) {
+                    return;
+                }
+                
+                // Update password
+                userAccounts[currentUser].password = newPassword;
+                
+                // Show success message
+                showNotification('Password berhasil diubah!', 'success');
+                
+                // Reset form
+                changePasswordForm.reset();
+                passwordStrength.className = 'password-strength';
+            });
+            
+            // Logout functionality
+            function logout() {
+                app.classList.add('d-none');
+                loginPage.classList.remove('d-none');
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+                currentUser = null;
+                
+                // Reset to dashboard
+                sidebarLinks.forEach(l => l.classList.remove('active'));
+                document.querySelector('.sidebar a[data-page="dashboard"]').classList.add('active');
+                pageSections.forEach(section => {
+                    section.classList.remove('active');
+                });
+                document.getElementById('dashboard').classList.add('active');
+            }
+            
+            logoutBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                logout();
+            });
+            
+            logoutSidebarBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                logout();
+            });
+            
+            // Check password strength
+            function checkPasswordStrength(password) {
+                let strength = 0;
+                
+                // Length check
+                if (password.length >= 8) strength++;
+                
+                // Contains lowercase
+                if (/[a-z]/.test(password)) strength++;
+                
+                // Contains uppercase
+                if (/[A-Z]/.test(password)) strength++;
+                
+                // Contains numbers
+                if (/[0-9]/.test(password)) strength++;
+                
+                // Contains special characters
+                if (/[^A-Za-z0-9]/.test(password)) strength++;
+                
+                // Update strength indicator
+                passwordStrength.className = 'password-strength';
+                
+                if (password.length === 0) {
+                    passwordStrength.className = 'password-strength';
+                } else if (strength <= 2) {
+                    passwordStrength.className = 'password-strength password-weak';
+                } else if (strength <= 4) {
+                    passwordStrength.className = 'password-strength password-medium';
+                } else {
+                    passwordStrength.className = 'password-strength password-strong';
+                }
+            }
+            
+            // Validate password confirmation
+            function validatePasswordConfirmation() {
+                const newPassword = document.getElementById('new-password').value;
+                const confirmPassword = document.getElementById('confirm-password').value;
+                
+                if (confirmPassword && newPassword !== confirmPassword) {
+                    confirmPasswordInput.classList.add('is-invalid');
+                    return false;
+                } else {
+                    confirmPasswordInput.classList.remove('is-invalid');
+                    return true;
+                }
+            }
+            
+            // Validate password change
+            function validatePasswordChange(currentPassword, newPassword, confirmPassword) {
+                // Check current password
+                if (currentPassword !== userAccounts[currentUser].password) {
+                    showNotification('Password saat ini salah!', 'error');
+                    return false;
+                }
+                
+                // Check if new password meets requirements
+                if (newPassword.length < 8) {
+                    showNotification('Password baru harus minimal 8 karakter!', 'error');
+                    return false;
+                }
+                
+                if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9])/.test(newPassword)) {
+                    showNotification('Password baru harus mengandung huruf besar, huruf kecil, angka, dan simbol!', 'error');
+                    return false;
+                }
+                
+                // Check password confirmation
+                if (newPassword !== confirmPassword) {
+                    showNotification('Konfirmasi password tidak sesuai!', 'error');
+                    return false;
+                }
+                
+                // Check if new password is same as current
+                if (newPassword === currentPassword) {
+                    showNotification('Password baru harus berbeda dengan password saat ini!', 'error');
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            // Load dashboard data from Supabase
+            async function loadDashboardData() {
+                try {
+                    const { data, error } = await supabase
+                        .from('dashboard_data')
+                        .select('*')
+                        .order('cluster');
+                    
+                    if (error) {
+                        console.error('Error loading dashboard data:', error);
+                        // Initialize with sample data if no data exists
+                        initializeSampleData();
+                        return;
+                    }
+                    
+                    if (data && data.length > 0) {
+                        dashboardData = data;
+                    } else {
+                        // Initialize with sample data if no data exists
+                        initializeSampleData();
+                    }
+                } catch (error) {
+                    console.error('Error loading dashboard data:', error);
+                    // Initialize with sample data if error occurs
+                    initializeSampleData();
+                }
+            }
+            
+            // Load activation detail data from Supabase
+            async function loadActivationDetailData() {
+                try {
+                    const { data, error } = await supabase
+                        .from('activation_detail')
+                        .select('*');
+                    
+                    if (error) {
+                        console.error('Error loading activation detail data:', error);
+                        return;
+                    }
+                    
+                    if (data && data.length > 0) {
+                        // Group data by category
+                        activationDetailData = {
+                            sgs: data.filter(item => item.category === 'sgs'),
+                            sds: data.filter(item => item.category === 'sds'),
+                            retail: data.filter(item => item.category === 'retail')
+                        };
+                    }
+                } catch (error) {
+                    console.error('Error loading activation detail data:', error);
+                }
+            }
+            
+            // Load file list from Supabase Storage
+            async function loadFileList() {
+                const { data, error } = await supabase.storage
+                    .from("uploads")
+                    .list("excel", {
+                        limit: 100,
+                        offset: 0,
+                        sortBy: { column: "created_at", order: "desc" }
+                    });
+
+                const listContainer = document.getElementById("file-list");
+
+                if (error) {
+                    console.error(error);
+                    listContainer.innerHTML = "<p>Gagal memuat daftar file.</p>";
+                    return;
+                }
+
+                if (!data || data.length === 0) {
+                    listContainer.innerHTML = "<p>Belum ada file yang diunggah</p>";
+                    return;
+                }
+
+                listContainer.innerHTML = data
+                    .map(file => {
+                        const fileUrl = `https://hefwrkcjntblrfidwpqc.supabase.co/storage/v1/object/public/uploads/excel/${file.name}`;
+                        const fileSize = file.metadata ? (file.metadata.size / 1024).toFixed(1) : '0';
+                        const fileName = file.name.includes('-') ? file.name.split('-').slice(1).join('-') : file.name;
+                        const fileDate = file.created_at ? new Date(file.created_at).toLocaleDateString('id-ID') : 'Tidak diketahui';
+
+                        return `
+                            <div class="file-item">
+                                <div class="file-info">
+                                    <i class="fas fa-file-excel text-success me-2"></i>
+                                    <span class="file-name">${fileName}</span>
+                                    <span class="file-size">${fileSize} KB</span>
+                                </div>
+                                <div class="file-actions">
+                                    <span class="file-date">Diunggah: ${fileDate}</span>
+                                    <a href="${fileUrl}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-download"></i> Unduh
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-success load-file-btn" data-filename="${file.name}">
+                                        <i class="fas fa-sync-alt"></i> Load
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger delete-file-btn" data-filename="${file.name}">
+                                        <i class="fas fa-trash"></i> Hapus
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    })
+                    .join("");
+
+                // Add event listeners for the new buttons
+                document.querySelectorAll('.load-file-btn').forEach(btn => {
+                    btn.addEventListener('click', async function() {
+                        const filename = this.getAttribute('data-filename');
+                        await loadFileData(filename);
+                    });
+                });
+
+                document.querySelectorAll('.delete-file-btn').forEach(btn => {
+                    btn.addEventListener('click', async function() {
+                        const filename = this.getAttribute('data-filename');
+                        await deleteFile(filename);
+                    });
+                });
+            }
+            
+            // Initialize with sample data
+            function initializeSampleData() {
+                // Dashboard data
+                dashboardData = [
+                    { cluster: '1.3', asc: 'DHORA ABSIANITY PERMATA', target: 430, sgs: 9, sds: 37, retail: 2, total: 48, agh: '11.16%' },
+                    { cluster: '1.4', asc: 'MUHAMMAD YAZID ULWAN', target: 370, sgs: 75, sds: 22, retail: 1, total: 98, agh: '26.49%' },
+                    { cluster: '2.1', asc: 'Y.B. PURWANTO NUOROHO', target: 320, sgs: 37, sds: 17, retail: 0, total: 54, agh: '16.88%' },
+                    { cluster: '2.2', asc: 'DONNI KURNIAWAN', target: 500, sgs: 46, sds: 36, retail: 0, total: 82, agh: '16.40%' },
+                    { cluster: '2.3', asc: 'EDY SUMARNO', target: 350, sgs: 11, sds: 9, retail: 2, total: 22, agh: '6.29%' },
+                    { cluster: '3.3', asc: 'BRAINY BRILLIANT', target: 270, sgs: 23, sds: 59, retail: 2, total: 84, agh: '31.11%' },
+                    { cluster: '7.1', asc: 'HERIYANTO', target: 113, sgs: 6, sds: 26, retail: 3, total: 35, agh: '30.97%' },
+                    { cluster: '7.2', asc: 'MUHAMMAD LUTHFI', target: 60, sgs: 6, sds: 19, retail: 0, total: 25, agh: '41.67%' },
+                    { cluster: '8.1', asc: 'JERRY SOKHA', target: 150, sgs: 13, sds: 25, retail: 0, total: 38, agh: '25.33%' },
+                    { cluster: '8.4', asc: 'MH VARGA FRYWENDA', target: 150, sgs: 1, sds: 22, retail: 0, total: 23, agh: '15.33%' }
+                ];
+                
+                // Sample activation detail data with Customer MDN
+                activationDetailData = {
+                    sgs: [
+                        { subCluster: '1.3', nik: '31418976', nama: 'IRMA ESTIANA', customerMdn: ['081234567890', '081234567891'], total: 2 }
+                    ],
+                    sds: [],
+                    retail: []
+                };
+            }
+            
+            // Update dashboard totals
+            function updateDashboardTotals() {
+                let totalTarget = 0;
+                let totalActivation = 0;
+                let totalSgs = 0;
+                let totalSds = 0;
+                let totalRetail = 0;
+                
+                dashboardData.forEach(item => {
+                    totalTarget += item.target;
+                    totalActivation += item.total;
+                    totalSgs += item.sgs;
+                    totalSds += item.sds;
+                    totalRetail += item.retail;
+                });
+                
+                const achievement = totalTarget ? ((totalActivation / totalTarget) * 100).toFixed(2) : 0;
+                
+                document.getElementById('total-target').textContent = totalTarget.toLocaleString();
+                document.getElementById('total-activation').textContent = totalActivation.toLocaleString();
+                document.getElementById('achievement').textContent = achievement + '%';
+                document.getElementById('achievement-bar').style.width = achievement + '%';
+                document.getElementById('sgs-activation').textContent = totalSgs.toLocaleString();
+            }
+            
+            // Render dashboard table
+            function renderDashboardTable() {
+                const tbody = document.getElementById('asc-table-body');
+                tbody.innerHTML = '';
+                
+                dashboardData.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.cluster}</td>
+                        <td>${item.asc}</td>
+                        <td>${item.target}</td>
+                        <td>${item.sgs}</td>
+                        <td>${item.sds}</td>
+                        <td>${item.retail}</td>
+                        <td>${item.total}</td>
+                        <td>${item.agh}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Add total row
+                const totalRow = document.createElement('tr');
+                totalRow.className = 'table-secondary fw-bold';
+                
+                const totalTarget = dashboardData.reduce((sum, item) => sum + item.target, 0);
+                const totalSgs = dashboardData.reduce((sum, item) => sum + item.sgs, 0);
+                const totalSds = dashboardData.reduce((sum, item) => sum + item.sds, 0);
+                const totalRetail = dashboardData.reduce((sum, item) => sum + item.retail, 0);
+                const totalActivation = dashboardData.reduce((sum, item) => sum + item.total, 0);
+                const totalAchievement = totalTarget ? ((totalActivation / totalTarget) * 100).toFixed(2) : 0;
+                
+                totalRow.innerHTML = `
+                    <td colspan="2">TOTAL</td>
+                    <td>${totalTarget.toLocaleString()}</td>
+                    <td>${totalSgs}</td>
+                    <td>${totalSds}</td>
+                    <td>${totalRetail}</td>
+                    <td>${totalActivation}</td>
+                    <td>${totalAchievement}%</td>
+                `;
+                tbody.appendChild(totalRow);
+            }
+            
+            // Update summary cards
+            function updateSummaryCards() {
+                const totalSgs = activationDetailData.sgs.reduce((sum, item) => sum + item.total, 0);
+                const totalSds = activationDetailData.sds.reduce((sum, item) => sum + item.total, 0);
+                const totalRetail = activationDetailData.retail.reduce((sum, item) => sum + item.total, 0);
+                const totalAll = totalSgs + totalSds + totalRetail;
+                
+                document.getElementById('summary-sgs').textContent = totalSgs.toLocaleString();
+                document.getElementById('summary-sds').textContent = totalSds.toLocaleString();
+                document.getElementById('summary-retail').textContent = totalRetail.toLocaleString();
+                document.getElementById('summary-total').textContent = totalAll.toLocaleString();
+            }
+            
+            // Render activation detail table
+            function renderActivationDetailTable() {
+                renderActivationDetailCategory('sgs');
+                renderActivationDetailCategory('sds');
+                renderActivationDetailCategory('retail');
+                updateSummaryCards();
+            }
+            
+            // Render activation detail for a specific category
+            function renderActivationDetailCategory(category) {
+                const tbody = document.getElementById(`${category}-detail-body`);
+                tbody.innerHTML = '';
+                
+                const data = activationDetailData[category] || [];
+                
+                if (data.length === 0) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="4" class="no-data">Tidak ada data ${category.toUpperCase()}</td>`;
+                    tbody.appendChild(row);
+                    return;
+                }
+                
+                data.forEach(item => {
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td>${item.subCluster}</td>
+                        <td>${item.nik}</td>
+                        <td><strong>${item.nama}</strong></td>
+                        <td>
+                            <span class="total-link" data-category="${category}" data-sub-cluster="${item.subCluster}" data-nik="${item.nik}" data-nama="${item.nama}" data-total="${item.total}">
+                                ${item.total}
+                            </span>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Add click event listeners to total links
+                tbody.querySelectorAll('.total-link').forEach(link => {
+                    link.addEventListener('click', function() {
+                        const category = this.getAttribute('data-category');
+                        const subCluster = this.getAttribute('data-sub-cluster');
+                        const nik = this.getAttribute('data-nik');
+                        const nama = this.getAttribute('data-nama');
+                        const total = this.getAttribute('data-total');
+                        
+                        if (category === 'sgs' || category === 'sds') {
+                            showMdnModal(category, subCluster, nik, nama, total);
+                        } else if (category === 'retail') {
+                            showRetailModal(subCluster, nik, nama, total);
+                        }
+                    });
+                });
+            }
+            
+            // Show MDN modal for SGS and SDS
+            function showMdnModal(category, subCluster, nik, nama, total) {
+                // Find the data
+                const data = activationDetailData[category].find(item => 
+                    item.subCluster === subCluster && item.nik === nik && item.nama === nama
+                );
+                
+                if (data) {
+                    // Update modal content
+                    document.getElementById('modal-sub-cluster').textContent = subCluster;
+                    document.getElementById('modal-nik').textContent = nik;
+                    document.getElementById('modal-nama').textContent = nama;
+                    document.getElementById('modal-total').textContent = total;
+                    
+                    // Populate MDN list
+                    const mdnList = document.getElementById('mdn-list');
+                    mdnList.innerHTML = '';
+                    
+                    if (data.customerMdn && data.customerMdn.length > 0) {
+                        data.customerMdn.forEach(mdn => {
+                            const mdnItem = document.createElement('div');
+                            mdnItem.className = 'mdn-item';
+                            mdnItem.textContent = mdn;
+                            mdnList.appendChild(mdnItem);
+                        });
+                    } else {
+                        mdnList.innerHTML = '<div class="text-muted">Tidak ada data Customer MDN</div>';
+                    }
+                    
+                    // Show modal
+                    mdnModal.show();
+                }
+            }
+            
+            // Show Retail modal
+            function showRetailModal(subCluster, nik, nama, total) {
+                // Find the data
+                const data = activationDetailData.retail.find(item => 
+                    item.subCluster === subCluster && item.nik === nik && item.nama === nama
+                );
+                
+                if (data) {
+                    // Update modal content
+                    document.getElementById('retail-modal-sub-cluster').textContent = subCluster;
+                    document.getElementById('retail-modal-nik').textContent = nik;
+                    document.getElementById('retail-modal-nama').textContent = nama;
+                    document.getElementById('retail-modal-total').textContent = total;
+                    
+                    // Update performed user details
+                    document.getElementById('retail-performed-login-id').textContent = data.performedUserLoginId || 'Tidak tersedia';
+                    document.getElementById('retail-performed-user-name').textContent = data.performedUserName || 'Tidak tersedia';
+                    
+                    // Populate MDN list
+                    const mdnList = document.getElementById('retail-mdn-list');
+                    mdnList.innerHTML = '';
+                    
+                    if (data.customerMdn && data.customerMdn.length > 0) {
+                        data.customerMdn.forEach(mdn => {
+                            const mdnItem = document.createElement('div');
+                            mdnItem.className = 'mdn-item';
+                            mdnItem.textContent = mdn;
+                            mdnList.appendChild(mdnItem);
+                        });
+                    } else {
+                        mdnList.innerHTML = '<div class="text-muted">Tidak ada data Customer MDN</div>';
+                    }
+                    
+                    // Show modal
+                    retailModal.show();
+                }
+            }
+            
+            // Populate sub cluster filter
+            function populateSubClusterFilter() {
+                // Collect all unique sub clusters from all data
+                const allSubClustersSet = new Set();
+                
+                // From dashboard data
+                dashboardData.forEach(item => {
+                    allSubClustersSet.add(item.cluster);
+                });
+                
+                // From activation detail data
+                Object.values(activationDetailData).forEach(category => {
+                    category.forEach(item => {
+                        if (item.subCluster) {
+                            allSubClustersSet.add(item.subCluster);
+                        }
+                    });
+                });
+                
+                allSubClusters = Array.from(allSubClustersSet).sort();
+                
+                const filter = document.getElementById('sub-cluster-filter');
+                // Clear existing options except the first one
+                while (filter.children.length > 1) {
+                    filter.removeChild(filter.lastChild);
+                }
+                
+                // Add sub cluster options
+                allSubClusters.forEach(cluster => {
+                    const option = document.createElement('option');
+                    option.value = cluster;
+                    option.textContent = cluster;
+                    filter.appendChild(option);
+                });
+            }
+            
+            // Filter activation detail
+            function filterActivationDetail() {
+                const subCluster = document.getElementById('sub-cluster-filter').value;
+                const category = document.getElementById('category-filter').value;
+                const searchTerm = document.getElementById('search-filter').value.toLowerCase();
+                
+                // Show/hide sections based on category filter
+                const sections = document.querySelectorAll('.parallel-section');
+                
+                if (category === 'all') {
+                    sections.forEach(section => section.style.display = 'block');
+                } else {
+                    sections.forEach(section => {
+                        const sectionType = section.querySelector('.parallel-header').textContent.toLowerCase();
+                        section.style.display = sectionType.includes(category) ? 'block' : 'none';
+                    });
+                }
+                
+                // Filter and render each category
+                ['sgs', 'sds', 'retail'].forEach(cat => {
+                    if (category === 'all' || category === cat) {
+                        const filteredData = (activationDetailData[cat] || []).filter(item => {
+                            const subClusterMatch = subCluster === 'all' || item.subCluster === subCluster;
+                            const searchMatch = !searchTerm || 
+                                (item.nama && item.nama.toLowerCase().includes(searchTerm)) || 
+                                (item.nik && item.nik.toLowerCase().includes(searchTerm));
+                            
+                            return subClusterMatch && searchMatch;
+                        });
+                        
+                        renderFilteredActivationDetail(cat, filteredData);
+                    }
+                });
+            }
+            
+            // Render filtered activation detail
+            function renderFilteredActivationDetail(category, data) {
+                const tbody = document.getElementById(`${category}-detail-body`);
+                tbody.innerHTML = '';
+                
+                if (data.length === 0) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="4" class="no-data">Tidak ada data ${category.toUpperCase()} yang sesuai dengan filter</td>`;
+                    tbody.appendChild(row);
+                    return;
+                }
+                
+                data.forEach(item => {
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td>${item.subCluster}</td>
+                        <td>${item.nik}</td>
+                        <td><strong>${item.nama}</strong></td>
+                        <td>
+                            <span class="total-link" data-category="${category}" data-sub-cluster="${item.subCluster}" data-nik="${item.nik}" data-nama="${item.nama}" data-total="${item.total}">
+                                ${item.total}
+                            </span>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Add click event listeners to total links
+                tbody.querySelectorAll('.total-link').forEach(link => {
+                    link.addEventListener('click', function() {
+                        const category = this.getAttribute('data-category');
+                        const subCluster = this.getAttribute('data-sub-cluster');
+                        const nik = this.getAttribute('data-nik');
+                        const nama = this.getAttribute('data-nama');
+                        const total = this.getAttribute('data-total');
+                        
+                        if (category === 'sgs' || category === 'sds') {
+                            showMdnModal(category, subCluster, nik, nama, total);
+                        } else if (category === 'retail') {
+                            showRetailModal(subCluster, nik, nama, total);
+                        }
+                    });
+                });
+            }
+            
+            // Export activation detail to Excel
+            function exportActivationDetail() {
+                // Create workbook
+                const wb = XLSX.utils.book_new();
+                
+                // Create worksheets for each category
+                ['sgs', 'sds', 'retail'].forEach(category => {
+                    const data = activationDetailData[category] || [];
+                    if (data.length > 0) {
+                        // Prepare data for export
+                        const exportData = data.map(item => ({
+                            'Sub Cluster': item.subCluster,
+                            'NIK': item.nik,
+                            'Nama': item.nama,
+                            'Customer MDN': item.customerMdn ? item.customerMdn.join(', ') : '',
+                            'Total': item.total
+                        }));
+                        
+                        const ws = XLSX.utils.json_to_sheet(exportData);
+                        XLSX.utils.book_append_sheet(wb, ws, category.toUpperCase());
+                    }
+                });
+                
+                // Generate and download file
+                const currentDate = new Date().toISOString().split('T')[0];
+                XLSX.writeFile(wb, `Activation_Detail_${currentDate}.xlsx`);
+                showNotification('Data berhasil diekspor ke Excel', 'success');
+            }
+            
+            // ------------------------------
+            // UPLOAD HELPERS (FIXED)
+            // ------------------------------
+            // Upload file to Supabase Storage with proper contentType and unique path
+            async function uploadToSupabase(file) {
+                try {
+                    const timestamp = Date.now();
+                    // safe filename: timestamp-originalname (spaces replaced)
+                    const safeName = file.name.replace(/\s+/g, '_');
+                    const filePath = `excel/${timestamp}-${safeName}`;
+                    
+                    const { data, error } = await supabase.storage
+                        .from('uploads')
+                        .upload(filePath, file, {
+                            cacheControl: '3600',
+                            upsert: false,
+                            contentType: file.type || 'application/octet-stream'
+                        });
+                    
+                    if (error) {
+                        console.error('Supabase upload error:', error);
+                        return { error };
+                    }
+                    
+                    return { data };
+                } catch (err) {
+                    console.error('uploadToSupabase exception:', err);
+                    return { error: err };
+                }
+            }
+            
+            // Process uploaded Excel file
+            async function processExcelFile(file) {
+                const reader = new FileReader();
+                
+                reader.onload = async function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        
+                        // Process the first sheet
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                        
+                        // Process Excel data and update both dashboard and activation detail
+                        const processedData = processExcelData(jsonData);
+                        
+                        if (!processedData) {
+                            showNotification('Format file tidak sesuai atau tidak dapat diproses', 'error');
+                            return;
+                        }
+                        
+                        // Upload file to Supabase Storage using helper
+                        showNotification('Mengunggah file ke penyimpanan...', 'success');
+                        const { data: uploadData, error: uploadError } = await uploadToSupabase(file);
+                        
+                        if (uploadError) {
+                            console.error('Error uploading file:', uploadError);
+                            showNotification('Gagal mengunggah file ke penyimpanan', 'error');
+                            return;
+                        }
+                        
+                        // uploadData.path contains the stored path like "excel/12345-file.xlsx"
+                        const storedPath = uploadData && uploadData.path ? uploadData.path : file.name;
+                        
+                        // Save dashboard data to Supabase (upsert per cluster)
+                        for (const clusterKey in processedData.dashboard) {
+                            try {
+                                const item = processedData.dashboard[clusterKey];
+                                const { error } = await supabase
+                                    .from('dashboard_data')
+                                    .upsert({
+                                        cluster: clusterKey,
+                                        sgs: item.sgs || 0,
+                                        sds: item.sds || 0,
+                                        retail: item.retail || 0,
+                                        total: item.total || 0
+                                    }, { onConflict: 'cluster' });
+                                
+                                if (error) {
+                                    console.error('Error saving dashboard data for', clusterKey, error);
+                                }
+                            } catch (err) {
+                                console.error('Exception saving dashboard data', err);
+                            }
+                        }
+                        
+                        // Save activation detail data to Supabase
+                        for (const category in processedData.activationDetail) {
+                            for (const item of processedData.activationDetail[category]) {
+                                try {
+                                    const { error } = await supabase
+                                        .from('activation_detail')
+                                        .upsert({
+                                            category: category,
+                                            subCluster: item.subCluster,
+                                            nik: item.nik,
+                                            nama: item.nama,
+                                            customerMdn: item.customerMdn || [],
+                                            performedUserLoginId: item.performedUserLoginId || null,
+                                            performedUserName: item.performedUserName || null,
+                                            total: item.total || 0
+                                        }, { onConflict: 'category,subCluster,nik' });
+                                    
+                                    if (error) {
+                                        console.error('Error saving activation detail data:', error);
+                                    }
+                                } catch (err) {
+                                    console.error('Exception saving activation detail item', err);
+                                }
+                            }
+                        }
+                        
+                        // Optionally store metadata about uploaded file in a DB table (not implemented here)
+                        showNotification('1 file diunggah dan diproses ✅', 'success');
+                        
+                        // Reload file list and data
+                        await loadDashboardData();
+                        await loadActivationDetailData();
+                        await loadFileList();
+                        
+                        // Update UI
+                        updateDashboardTotals();
+                        renderDashboardTable();
+                        renderActivationDetailTable();
+                        populateSubClusterFilter();
+                        updateSummaryCards();
+                    } catch (err) {
+                        console.error('processExcelFile error', err);
+                        showNotification('Terjadi kesalahan saat memproses file', 'error');
+                    }
+                };
+                
+                reader.readAsArrayBuffer(file);
+            }
+            
+            // Process Excel data to extract SGS, SDS, and Retail counts
+            function processExcelData(excelData) {
+                // Assuming the Excel structure has headers in the first row
+                if (!excelData || excelData.length === 0) return null;
+                const headers = excelData[0].map(h => (h || '').toString().trim().toLowerCase());
+                
+                // Try to locate columns - this is heuristic and may need adjustment per actual file format
+                const idx = {
+                    subCluster: headers.findIndex(h => h.includes('sub') && h.includes('cluster')),
+                    category: headers.findIndex(h => h.includes('category') || h.includes('type')),
+                    nik: headers.findIndex(h => h.includes('nik')),
+                    nama: headers.findIndex(h => h.includes('nama') || h.includes('name')),
+                    mdn: headers.findIndex(h => h.includes('customer') && h.includes('mdn')) >= 0 ? headers.findIndex(h => h.includes('customer') && h.includes('mdn')) : headers.findIndex(h => h.includes('msisdn') || h.includes('phone') || h.includes('mdn')),
+                    performedLogin: headers.findIndex(h => h.includes('performed') && h.includes('login')),
+                    performedName: headers.findIndex(h => h.includes('performed') && h.includes('name'))
+                };
+                
+                // Build processed data containers
+                const dashboard = {}; // keyed by subCluster: { sgs, sds, retail, total }
+                const activationDetail = { sgs: [], sds: [], retail: [] };
+                
+                // Iterate rows (skip header)
+                for (let i = 1; i < excelData.length; i++) {
+                    const row = excelData[i];
+                    if (!row || row.length === 0) continue;
+                    
+                    const subCluster = (row[idx.subCluster] || '').toString().trim();
+                    const categoryRaw = (row[idx.category] || '').toString().trim().toLowerCase();
+                    const nik = (row[idx.nik] || '').toString().trim();
+                    const nama = (row[idx.nama] || '').toString().trim();
+                    const mdnCell = (row[idx.mdn] || '') ? row[idx.mdn].toString().trim() : '';
+                    const performedLogin = idx.performedLogin >= 0 ? (row[idx.performedLogin] || '').toString().trim() : null;
+                    const performedName = idx.performedName >= 0 ? (row[idx.performedName] || '').toString().trim() : null;
+                    
+                    // Normalize category: prefer explicit column, otherwise try infer from other fields
+                    let category = 'retail';
+                    if (categoryRaw.includes('sgs')) category = 'sgs';
+                    else if (categoryRaw.includes('sds')) category = 'sds';
+                    else if (categoryRaw.includes('retail')) category = 'retail';
+                    
+                    // Prepare customerMdn array (if mdnCell contains comma-separated values)
+                    let customerMdn = [];
+                    if (mdnCell) {
+                        customerMdn = mdnCell.split(/[,;|\n]+/).map(s => s.trim()).filter(Boolean);
+                    }
+                    
+                    // Update dashboard counts per subCluster
+                    if (!dashboard[subCluster]) {
+                        dashboard[subCluster] = { sgs: 0, sds: 0, retail: 0, total: 0 };
+                    }
+                    
+                    // For counting logic, we assume each row represents 1 performed activation unless mdn count is available
+                    const increment = customerMdn.length > 0 ? customerMdn.length : 1;
+                    dashboard[subCluster][category] += increment;
+                    dashboard[subCluster].total += increment;
+                    
+                    // Add activation detail item
+                    const detailItem = {
+                        subCluster,
+                        nik,
+                        nama,
+                        customerMdn,
+                        performedUserLoginId: performedLogin,
+                        performedUserName: performedName,
+                        total: increment
+                    };
+                    
+                    activationDetail[category].push(detailItem);
+                }
+                
+                return { dashboard, activationDetail };
+            }
+            
+            // Load file data to dashboard
+            async function loadFileData(filename) {
+                try {
+                    // Download file from Supabase Storage
+                    const { data, error } = await supabase
+                        .storage
+                        .from('uploads')
+                        .download(filename);
+                    
+                    if (error) {
+                        console.error('Error downloading file:', error);
+                        showNotification('Gagal memuat file dari penyimpanan', 'error');
+                        return;
+                    }
+                    
+                    // Process the file
+                    const arrayBuffer = await data.arrayBuffer();
+                    const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                    
+                    // Process Excel data
+                    const processedData = processExcelData(jsonData);
+                    
+                    if (processedData) {
+                        // Update dashboard with processed data
+                        updateDashboardFromExcel(processedData.dashboard);
+                        
+                        // Update activation detail with processed data
+                        updateActivationDetailFromExcel(processedData.activationDetail);
+                        
+                        showNotification(`Data dari ${filename} berhasil dimuat ke dashboard`, 'success');
+                        
+                        // Navigate to dashboard
+                        sidebarLinks.forEach(l => l.classList.remove('active'));
+                        document.querySelector('.sidebar a[data-page="dashboard"]').classList.add('active');
+                        pageSections.forEach(section => {
+                            section.classList.remove('active');
+                        });
+                        document.getElementById('dashboard').classList.add('active');
+                    }
+                } catch (error) {
+                    console.error('Error loading file data:', error);
+                    showNotification('Gagal memuat data dari file', 'error');
+                }
+            }
+            
+            // Delete file from list and Supabase Storage
+            async function deleteFile(filename) {
+                if (confirm(`Apakah Anda yakin ingin menghapus file ${filename}?`)) {
+                    try {
+                        const { error } = await supabase
+                            .storage
+                            .from('uploads')
+                            .remove([filename]);
+                        
+                        if (error) {
+                            console.error('Error deleting file:', error);
+                            showNotification('Gagal menghapus file dari penyimpanan', 'error');
+                            return;
+                        }
+                        
+                        showNotification(`File ${filename} berhasil dihapus`, 'success');
+                        
+                        // Reload file list
+                        await loadFileList();
+                    } catch (error) {
+                        console.error('Error deleting file:', error);
+                        showNotification('Gagal menghapus file', 'error');
+                    }
+                }
+            }
+            
+            // Update dashboard from Excel data
+            function updateDashboardFromExcel(clusterData) {
+                if (!clusterData) return;
+                
+                // Update dashboard data with new counts
+                let totalSgs = 0;
+                let totalSds = 0;
+                let totalRetail = 0;
+                let totalActivation = 0;
+                
+                // Update each cluster with new data
+                dashboardData.forEach(cluster => {
+                    const clusterKey = cluster.cluster;
+                    if (clusterData[clusterKey]) {
+                        cluster.sgs = clusterData[clusterKey].sgs;
+                        cluster.sds = clusterData[clusterKey].sds;
+                        cluster.retail = clusterData[clusterKey].retail;
+                        cluster.total = clusterData[clusterKey].total;
+                        cluster.agh = cluster.target ? ((cluster.total / cluster.target) * 100).toFixed(2) + '%' : '0%';
+                        
+                        totalSgs += cluster.sgs;
+                        totalSds += cluster.sds;
+                        totalRetail += cluster.retail;
+                        totalActivation += cluster.total;
+                    }
+                });
+                
+                // Update totals
+                const totalTarget = dashboardData.reduce((sum, item) => sum + item.target, 0);
+                const achievement = totalTarget ? ((totalActivation / totalTarget) * 100).toFixed(2) : 0;
+                
+                document.getElementById('total-activation').textContent = totalActivation.toLocaleString();
+                document.getElementById('achievement').textContent = achievement + '%';
+                document.getElementById('achievement-bar').style.width = achievement + '%';
+                document.getElementById('sgs-activation').textContent = totalSgs.toLocaleString();
+                
+                // Re-render dashboard table
+                renderDashboardTable();
+            }
+            
+            // Update activation detail from Excel data
+            function updateActivationDetailFromExcel(detailData) {
+                if (!detailData) return;
+                
+                // Update activation detail data
+                activationDetailData = detailData;
+                
+                // Update all sub clusters list
+                const allSubClustersSet = new Set();
+                
+                // From dashboard data
+                dashboardData.forEach(item => {
+                    allSubClustersSet.add(item.cluster);
+                });
+                
+                // From activation detail data
+                Object.values(activationDetailData).forEach(category => {
+                    category.forEach(item => {
+                        if (item.subCluster) {
+                            allSubClustersSet.add(item.subCluster);
+                        }
+                    });
+                });
+                
+                allSubClusters = Array.from(allSubClustersSet).sort();
+                
+                // Re-render activation detail table
+                renderActivationDetailTable();
+                
+                // Update filter options
+                populateSubClusterFilter();
+                
+                showNotification('Activation Detail berhasil diperbarui dengan data terbaru', 'success');
+            }
+            
+            // Show notification
+            function showNotification(message, type) {
+                // type: 'success' or 'error' (default)
+                const wrapper = document.createElement('div');
+                wrapper.className = `notification ${type === 'success' ? 'notification-success' : 'notification-error'}`;
+                wrapper.style.padding = '12px 16px';
+                
+                wrapper.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="flex:1; padding-right:10px;">
+                            <strong style="display:block; margin-bottom:4px;">${type === 'success' ? 'Sukses' : 'Gagal'}</strong>
+                            <div style="font-size:0.95rem;">${message}</div>
+                        </div>
+                        <div style="margin-left:10px;">
+                            <button class="btn btn-sm btn-light" id="notif-close">×</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(wrapper);
+                
+                const closeBtn = wrapper.querySelector('#notif-close');
+                closeBtn.addEventListener('click', () => wrapper.remove());
+                
+                // Auto remove after 5s
+                setTimeout(() => {
+                    try { wrapper.remove(); } catch (e) {}
+                }, 5000);
+            }
+        });
+    </script>
+</body>
+</html>
